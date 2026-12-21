@@ -1,0 +1,1608 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>HD Upscale — HDR10 at 60 fps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0a; --panel:#101010; --panel2:#171717; --stage:#0c0c0c;
+  --line:#262626; --line2:#3a3a3a;
+  --ink:#f5f5f4; --muted:#a3a3a0; --faint:#737370;
+  --accent:#e10600; --accent-hover:#c90500; --accent-bright:#ff2e24;
+  --accent-soft:#200a09; --on-accent:#ffffff; --accent-text:#ff5147;
+  --safe:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  --cond:"Barlow Condensed","Arial Narrow",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:Barlow,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;min-height:100dvh;
+  display:flex;flex-direction:column;
+}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.hidden{display:none!important}
+.mono{font-family:var(--mono)}
+:focus-visible{outline:2px solid var(--accent-bright);outline-offset:2px}
+
+/* ---------- masthead: one red band, black block, condensed type ---------- */
+.topbar{
+  flex:0 0 auto;display:flex;align-items:center;gap:16px;
+  padding:0 18px;height:64px;background:var(--accent);color:#fff;
+}
+.brand{
+  display:flex;align-items:center;gap:12px;white-space:nowrap;
+  font-family:var(--cond);font-size:36px;font-weight:700;
+  letter-spacing:.045em;text-transform:uppercase;line-height:1;
+}
+.brand-mark{
+  width:40px;height:40px;flex:0 0 40px;background:#0a0a0a;color:#fff;
+  display:grid;place-items:center;font-size:21px;font-weight:700;letter-spacing:.03em;
+}
+.spec{font-family:var(--mono);font-size:10.5px;color:rgba(255,255,255,.86);letter-spacing:.14em;white-space:nowrap}
+.topbar .spacer{flex:1}
+.fps-chip{
+  background:#0a0a0a;color:#fff;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:.14em;padding:7px 10px 6px;white-space:nowrap;
+}
+.topbar a.quiet{font-size:12.5px;font-weight:500;color:#fff;white-space:nowrap}
+
+/* ---------- layout: docked panels, not floating cards ----------
+   Panels sit edge to edge with a 1px seam, the way an editor's bays do.
+   Upload and settings first on a phone so the slider is always in reach,
+   then a preview with a guaranteed height, then export. On a tall screen
+   it all fits at once; on a short phone webview the page scrolls a little
+   instead of crushing the preview (which is what broke it before). */
+main{
+  flex:1;width:100%;margin:0;
+  padding:0 0 var(--safe);
+  display:flex;flex-direction:column;gap:1px;background:var(--line);
+}
+.card{flex:0 0 auto;background:var(--panel);padding:16px 18px}
+.section-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}
+.section-heading>div{display:flex;align-items:center;gap:11px;min-width:0}
+.step-number{
+  width:24px;height:24px;flex:0 0 24px;background:var(--accent);color:#fff;
+  display:grid;place-items:center;font-family:var(--mono);font-size:10px;font-weight:500;
+}
+h2{
+  margin:0;font-family:var(--cond);font-size:21px;font-weight:600;
+  letter-spacing:.04em;text-transform:uppercase;line-height:1;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.section-caption{color:var(--faint);font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;white-space:nowrap}
+
+/* ---------- upload ---------- */
+.dropzone{
+  border:1px solid var(--line2);background:var(--panel2);padding:10px 10px 10px 10px;
+  display:flex;align-items:center;gap:14px;text-align:left;outline:none;
+  transition:border-color .15s,background .15s;
+}
+.dropzone:hover,.dropzone:focus-visible{border-color:#555}
+.dropzone.drag{border-color:var(--accent-bright);background:var(--accent-soft)}
+.upload-icon{color:#fff;flex:0 0 auto;display:grid;place-items:center;width:46px;height:46px;background:var(--accent)}
+.upload-icon svg{width:20px;height:20px;display:block}
+.drop-text{flex:1;min-width:0;display:grid;gap:1px}
+.drop-text strong{
+  font-family:var(--cond);font-size:22px;font-weight:600;letter-spacing:.05em;
+  text-transform:uppercase;line-height:1.05;
+}
+.drop-text span{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:0;
+  padding:0 20px;min-height:44px;border:1px solid transparent;white-space:nowrap;
+  font-family:var(--cond);font-size:19px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;
+}
+.button-secondary{background:transparent;border-color:var(--line2);color:var(--ink)}
+.button-secondary:hover{border-color:#666}
+.button-primary{background:var(--accent);color:var(--on-accent)}
+.button-primary:hover:not(:disabled){background:var(--accent-hover)}
+.button-primary:disabled{background:#1d1d1d;border-color:#2b2b2b;color:#666;cursor:not-allowed}
+#choose-button{min-height:46px;padding:0 22px;flex:0 0 auto;background:#f5f5f4;border-color:#f5f5f4;color:#0a0a0a}
+#choose-button:hover{background:#fff;border-color:#fff}
+/* once a clip is in, the file row replaces the dropzone instead of stacking under it */
+#upload-card:has(#file-row:not(.hidden)) .dropzone{display:none}
+#upload-card:has(#file-row:not(.hidden)) .section-heading{display:none}
+.file-row{display:flex;align-items:center;gap:13px}
+.file-type-icon{width:46px;height:46px;flex:0 0 46px;background:var(--accent);color:#fff;display:grid;place-items:center;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em}
+.file-details{flex:1;min-width:0;display:grid;gap:2px}
+.file-details strong{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-details span{color:var(--faint);font-size:12px}
+.icon-button{width:38px;height:38px;flex:0 0 38px;border:1px solid var(--line2);background:transparent;color:var(--muted);font-size:19px;line-height:1;border-radius:0}
+.icon-button:hover{color:#fff;border-color:#666}
+
+/* ---------- video info: a readout strip ---------- */
+#info-card{padding:12px 18px}
+.metadata-grid{display:flex;flex-wrap:wrap;gap:6px 24px}
+.metadata-item{display:flex;align-items:baseline;gap:8px;min-width:0}
+.metadata-item span{color:var(--faint);font-size:9.5px;font-family:var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.metadata-item strong{font-size:12.5px;font-weight:500;font-family:var(--mono);white-space:nowrap}
+.notice{color:#f2c96e;background:#211a08;border:1px solid #4d3d12;padding:9px 12px;font-size:12.5px;line-height:1.5;margin:10px 0 0}
+.force-option{display:flex;gap:9px;align-items:center;margin-top:9px;cursor:pointer}
+.force-option input{width:17px;height:17px;flex:0 0 17px;accent-color:var(--accent);margin:0}
+.force-option strong{font-size:12.5px;font-weight:500;color:var(--muted)}
+
+/* ---------- HDR settings: the number is the panel ---------- */
+#settings-card{display:flex;flex-direction:column}
+#settings-card .section-heading{margin-bottom:6px;align-items:flex-start}
+#settings-card .section-heading>div{padding-top:8px}
+.setting-value{
+  font-family:var(--cond);font-size:72px;font-weight:700;color:var(--accent-bright);
+  letter-spacing:.005em;font-variant-numeric:tabular-nums;line-height:.85;
+}
+.setting-value small{font-size:30px;color:var(--ink);font-weight:600;margin-left:2px}
+.range-labels{
+  display:flex;justify-content:space-between;color:var(--faint);
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+}
+/* mixer fader, not a bubble: flat track, tall rectangular cap */
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:38px;background:transparent;margin:0;cursor:pointer;--fill:50%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:linear-gradient(90deg,var(--accent) var(--fill),#2c2c2c var(--fill))}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:16px;height:30px;border-radius:0;
+  background:linear-gradient(180deg,#f5f5f4 0 13px,var(--accent) 13px 17px,#f5f5f4 17px);
+  border:0;box-shadow:inset 0 0 0 1px #0a0a0a;
+  margin-top:-12px;
+}
+input[type=range]::-moz-range-track{height:6px;background:#2c2c2c}
+input[type=range]::-moz-range-progress{height:6px;background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:15px;height:29px;border-radius:0;background:#f5f5f4;border:1px solid #0a0a0a}
+input[type=range]:disabled{cursor:default;opacity:.4}
+.ticks{
+  height:9px;margin:-2px 0 10px;
+  background:repeating-linear-gradient(90deg,#3d3d3d 0,#3d3d3d 1px,transparent 1px,transparent 10%);
+  border-right:1px solid #3d3d3d;
+}
+.setting-hint{color:var(--muted);font-size:12.5px;line-height:1.55;margin:0}
+.setting-hint b{color:var(--ink);font-weight:600}
+.nits{color:var(--accent-text);font-weight:600;font-variant-numeric:tabular-nums}
+/* output readout — desktop rail only, a phone has no room to spare */
+.output-spec{display:none}
+
+/* ---------- preview: the monitor ---------- */
+#preview-card{flex:1 1 auto;display:flex;flex-direction:column;background:var(--stage);padding:16px 18px 12px}
+.text-button{
+  background:transparent;border:1px solid var(--line2);border-radius:0;color:var(--ink);
+  font-family:var(--cond);font-size:17px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;
+  display:inline-flex;gap:8px;align-items:center;min-height:38px;padding:0 16px;white-space:nowrap;flex:0 0 auto;
+}
+.text-button:disabled{color:#555;border-color:#2b2b2b;cursor:default}
+.text-button:not(:disabled):hover{border-color:var(--accent-bright);color:var(--accent-text)}
+/* The frame always keeps a real height (the page scrolls a little on a
+   short phone screen rather than squashing the clip to nothing), and a
+   portrait clip letterboxes inside it. !important beats the inline
+   aspect-ratio the loader sets. */
+.compare-frame{
+  position:relative;background:#000;border:1px solid #2e2e2e;overflow:hidden;
+  flex:1 1 auto;min-height:260px;width:100%!important;max-width:100%!important;
+  aspect-ratio:auto!important;touch-action:none;
+}
+/* pointer-events off so a tap on the clip itself can never reach the
+   phone's native video player — the frame handles the split drag */
+.compare-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none}
+.compare-overlay{position:absolute;inset:0;clip-path:inset(0 0 0 50%)}
+.preview-empty{
+  position:absolute;inset:0;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;
+  z-index:3;text-align:center;padding:16px;background-color:#0d0d0d;
+  background-image:linear-gradient(#1a1a1a 1px,transparent 1px),linear-gradient(90deg,#1a1a1a 1px,transparent 1px);
+  background-size:44px 44px;background-position:center;
+}
+.preview-empty span{color:var(--muted);font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase}
+.preview-placeholder-icon{
+  width:58px;height:58px;border:1px solid #3d3d3d;background:#101010;color:var(--accent-bright);
+  display:grid;place-items:center;font-size:20px;padding-left:3px;
+}
+.video-label{
+  position:absolute;bottom:0;z-index:5;font-family:var(--mono);font-size:9.5px;
+  letter-spacing:.16em;padding:6px 9px 5px;
+}
+.label-original{left:0;color:#e8e8e6;background:rgba(0,0,0,.82);border-top:1px solid #3d3d3d;border-right:1px solid #3d3d3d}
+.label-hdr{right:0;color:#fff;background:var(--accent)}
+.compare-divider{position:absolute;top:0;bottom:0;left:50%;width:3px;background:var(--accent-bright);z-index:6;transform:translateX(-1.5px);pointer-events:none}
+.compare-divider span{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:36px;height:36px;
+  background:var(--accent);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:700;
+  box-shadow:0 2px 12px rgba(0,0,0,.55);
+}
+.compare-controls{display:flex;align-items:center;gap:16px;margin-top:4px;min-height:38px}
+.compare-controls label{color:var(--faint);font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.compare-controls input{flex:1;min-width:60px}
+.compare-note{color:var(--faint);font-size:11.5px;text-align:right;max-width:44%;line-height:1.35}
+
+/* ---------- export ---------- */
+.process-status{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:500;min-width:0}
+#process-status-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status-dot{width:9px;height:9px;border-radius:50%;background:#4a4a4a;flex:0 0 9px}
+.status-dot.working{background:var(--accent-bright);animation:pulse 1s infinite}
+.status-dot.done{background:var(--accent-bright)}
+.status-dot.error{background:#ff6a5c}
+@keyframes pulse{50%{opacity:.25}}
+#progress-value{margin-left:auto;color:var(--muted);font-family:var(--mono);font-size:12px}
+.progress-track{height:6px;background:#242424;margin:12px 0 10px;overflow:hidden}
+.progress-fill{height:100%;width:0%;background:var(--accent);transition:width .25s}
+.process-message{color:var(--faint);font-size:12px;line-height:1.5;margin:0;max-height:36px;overflow:auto}
+.action-row{display:flex;gap:10px;margin-top:14px}
+.action-row .button-primary{flex:1;min-height:56px;font-size:22px;letter-spacing:.06em}
+.action-row .button-secondary{min-height:56px}
+.log{margin-top:12px;background:#060606;border:1px solid var(--line);padding:11px 13px;font-family:var(--mono);font-size:10.5px;line-height:1.65;color:#a8a8a5;max-height:76px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+
+/* ---------- finished video: a full-screen sheet ---------- */
+#export-card{
+  position:fixed;inset:0;z-index:40;border:0;background:var(--bg);
+  display:flex;flex-direction:column;gap:14px;overflow:auto;
+  padding:18px 18px calc(18px + var(--safe));
+}
+#export-card .section-heading{margin:0}
+.complete-badge{background:var(--accent);color:#fff;font-family:var(--mono);font-size:10px;letter-spacing:.14em;padding:6px 10px 5px;white-space:nowrap}
+.export-video{width:100%;flex:1 1 auto;min-height:180px;object-fit:contain;background:#000;border:1px solid #2e2e2e;display:block}
+.export-details{display:grid;gap:14px}
+.export-details strong{display:block;font-size:14.5px;word-break:break-all}
+.export-details span{display:block;color:var(--muted);font-size:12.5px;margin-top:3px}
+.export-play-row{display:flex;align-items:center;gap:14px}
+.export-play-row span.note{color:var(--faint);font-size:11.5px;line-height:1.35}
+.export-actions{display:flex;gap:10px}
+.export-actions .button{flex:1;min-height:54px;font-size:21px}
+#export-note{max-width:720px}
+
+.toast{
+  position:fixed;left:50%;bottom:calc(18px + var(--safe));transform:translateX(-50%);z-index:60;
+  background:#f5f5f4;color:#0a0a0a;border-top:4px solid var(--accent);
+  padding:14px 18px;font-weight:600;font-size:13.5px;line-height:1.5;
+  width:max-content;max-width:min(92vw,480px);text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.65);
+}
+
+/* ---------- desktop: monitor left, control rail right, one screen ---------- */
+@media(min-width:900px){
+  main{
+    display:grid;gap:1px;
+    grid-template-columns:minmax(0,1fr) 408px;
+    grid-template-rows:auto auto minmax(0,1fr) auto;
+    grid-template-areas:"preview upload" "preview info" "preview settings" "preview export";
+  }
+  #upload-card{grid-area:upload}
+  #info-card{grid-area:info}
+  #settings-card{grid-area:settings}
+  #preview-card{grid-area:preview}
+  #process-card{grid-area:export}
+  .card{padding:20px 22px}
+  #info-card{padding:14px 22px}
+  #preview-card{padding:20px 22px 14px}
+  .topbar{padding:0 22px}
+  .setting-value{font-size:86px}
+  .setting-value small{font-size:38px}
+  .output-spec{display:block;margin-top:auto;padding-top:26px}
+  .output-spec div{
+    display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+    padding:11px 0;border-top:1px solid #222;
+  }
+  .output-spec div:last-child{border-bottom:1px solid #222}
+  .output-spec span{color:var(--faint);font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase}
+  .output-spec strong{font-family:var(--cond);font-size:21px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;line-height:1;white-space:nowrap}
+  .output-spec strong em{font-style:normal;color:var(--accent-bright)}
+  .process-message{max-height:54px}
+  .log{max-height:120px}
+}
+@media(max-width:560px){
+  .spec{display:none}
+  .section-caption{display:none}
+  #elapsed-time{display:block}
+  .compare-note{display:none}
+  .metadata-item.extra{display:none}
+  .topbar{height:58px;padding:0 14px;gap:12px}
+  .brand{font-size:31px;gap:10px}
+  .brand-mark{width:36px;height:36px;flex-basis:36px;font-size:19px}
+  .card{padding:14px 16px}
+  #preview-card{padding:14px 16px 8px}
+  #info-card{padding:11px 16px}
+  .section-heading{margin-bottom:10px}
+  .setting-value{font-size:64px}
+  .setting-value small{font-size:27px}
+  .drop-text strong{font-size:20px}
+  #choose-button{padding:0 16px}
+  .log{max-height:48px}
+  .process-message{max-height:32px}
+}
+/* short screens (landscape phone, small window): let it scroll rather than squash */
+@media(max-height:560px){
+  main{display:flex;flex-direction:column}
+  .compare-frame{min-height:220px}
+  .output-spec{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <span class="brand"><span class="brand-mark" aria-hidden="true">HD</span>Upscale</span>
+  <span class="spacer"></span>
+  <span class="spec">HDR10 / 10-BIT HEVC / BT.2020 PQ</span>
+  <span class="fps-chip">60 FPS</span>
+</header>
+
+<main aria-label="Video converter">
+
+  <!-- upload -->
+  <div class="card" id="upload-card">
+    <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose a video or drop it here">
+      <input id="file-input" type="file" accept="video/*,.mkv,.mov,.mp4,.webm" hidden>
+      <div class="upload-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="drop-text">
+        <strong id="drop-title">Drop a video</strong>
+        <span id="drop-subtitle">Stays on your device</span>
+      </div>
+      <button type="button" class="button button-secondary" id="choose-button">Upload</button>
+    </div>
+    <div class="file-row hidden" id="file-row">
+      <div class="file-type-icon" aria-hidden="true">VID</div>
+      <div class="file-details"><strong id="file-name"></strong><span id="file-size"></span></div>
+      <button class="icon-button" id="remove-file" type="button" aria-label="Remove video" title="Remove video">×</button>
+    </div>
+  </div>
+
+  <!-- info -->
+  <div class="card hidden" id="info-card">
+    <div class="metadata-grid">
+      <div class="metadata-item"><span>Size</span><strong id="meta-resolution">—</strong></div>
+      <div class="metadata-item"><span>FPS</span><strong id="meta-fps">—</strong></div>
+      <div class="metadata-item"><span>Length</span><strong id="meta-duration">—</strong></div>
+      <div class="metadata-item"><span>Codec</span><strong id="meta-codec">—</strong></div>
+      <div class="metadata-item extra"><span>Bitrate</span><strong id="meta-bitrate">—</strong></div>
+      <div class="metadata-item extra"><span>Color</span><strong id="meta-color">BT.709 SDR</strong></div>
+      <div class="metadata-item extra"><span>Audio</span><strong id="meta-audio">—</strong></div>
+      <div class="metadata-item extra"><span>Pixels</span><strong id="meta-pixfmt">—</strong></div>
+    </div>
+    <span class="hidden" id="analysis-status"></span>
+    <p class="notice hidden" id="compatibility-notice" role="status"></p>
+  </div>
+
+  <!-- settings -->
+  <div class="card" id="settings-card">
+    <div class="section-heading">
+      <div><span class="step-number">01</span><h2>HDR strength</h2></div>
+      <span class="setting-value"><span id="intensity-value">85</span><small>%</small></span>
+    </div>
+    <div class="range-labels"><span>Subtle</span><span>Balanced</span><span>Bold</span></div>
+    <input id="intensity" type="range" min="0" max="100" value="85" style="--fill:85%" aria-label="HDR intensity">
+    <div class="ticks" aria-hidden="true"></div>
+    <p class="setting-hint">Peak <span class="nits" id="nits-value">865 nits</span> · about 10% more saturation, brighter midtones, blacks kept black · <b>60 fps built in</b></p>
+    <div class="output-spec" aria-label="What every export is">
+      <div><span>Format</span><strong>HDR<em>10</em></strong></div>
+      <div><span>Color</span><strong>BT.2020 · PQ</strong></div>
+      <div><span>Frame rate</span><strong><em>60</em> fps</strong></div>
+      <div><span>Codec</span><strong>10-bit HEVC</strong></div>
+    </div>
+  </div>
+
+  <!-- preview -->
+  <div class="card" id="preview-card">
+    <div class="section-heading">
+      <div><span class="step-number">02</span><h2>Before / after</h2></div>
+      <button id="play-toggle" type="button" class="text-button" disabled><span aria-hidden="true" id="play-icon">▶</span> <span id="play-label">Play</span></button>
+    </div>
+    <div class="compare-frame" id="compare-frame">
+      <video id="original-preview" class="compare-video" playsinline webkit-playsinline disablepictureinpicture preload="auto" muted loop></video>
+      <div class="compare-overlay" id="compare-overlay">
+        <canvas id="hdr-preview" class="compare-video" aria-hidden="true"></canvas>
+      </div>
+      <div class="preview-empty" id="preview-empty">
+        <div class="preview-placeholder-icon" aria-hidden="true">▷</div>
+        <span>Your clip shows up here</span>
+      </div>
+      <span class="video-label label-original">ORIGINAL</span>
+      <span class="video-label label-hdr">HDR10</span>
+      <div class="compare-divider hidden" id="compare-divider" aria-hidden="true"><span>↔</span></div>
+    </div>
+    <div class="compare-controls">
+      <label for="compare-range">Split</label>
+      <input id="compare-range" type="range" min="0" max="100" value="50" aria-label="Before and after comparison split" disabled>
+      <span class="compare-note" id="compare-note">Choose a video to compare</span>
+    </div>
+  </div>
+
+  <!-- export -->
+  <div class="card" id="process-card">
+    <div class="process-status">
+      <span class="status-dot" id="status-dot"></span>
+      <span id="process-status-text">Ready when you are</span>
+      <span class="section-caption" id="elapsed-time">00:00</span>
+      <span id="progress-value">—</span>
+    </div>
+    <div class="progress-track" role="progressbar" aria-label="Conversion progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <p class="process-message" id="process-message">10-bit HDR10 at 60 fps, done on your device.</p>
+    <div class="action-row">
+      <button id="start-button" type="button" class="button button-primary" disabled>Export HDR10 · 60 fps</button>
+      <button id="cancel-button" type="button" class="button button-secondary hidden">Cancel</button>
+    </div>
+    <div class="log hidden" id="log"></div>
+  </div>
+
+</main>
+
+<!-- finished -->
+<div class="card hidden" id="export-card">
+  <div class="section-heading">
+    <div><h2 id="export-title">Your HDR10 video is ready</h2></div>
+    <span class="complete-badge">✓ DONE</span>
+    <button class="icon-button" id="close-export" type="button" aria-label="Back to the converter" title="Back">×</button>
+  </div>
+  <video id="export-preview" class="export-video" controls playsinline webkit-playsinline></video>
+  <div class="export-play-row hidden" id="export-play-row">
+    <button id="export-play" type="button" class="text-button"><span aria-hidden="true" id="export-play-icon">▶</span> <span id="export-play-label">Play</span></button>
+    <span class="note">Plays right here in the page, silent — the saved file keeps its sound.</span>
+  </div>
+  <div class="export-details">
+    <div><strong id="output-name"></strong><span id="output-stats"></span></div>
+    <div class="export-actions">
+      <button id="save-button" type="button" class="button button-secondary">Save to Photos</button>
+      <a id="download-button" class="button button-primary" download="video_HDR.mp4">Download ↓</a>
+    </div>
+  </div>
+  <p class="setting-hint" id="export-note">10-bit HEVC Main 10 · BT.2020 · PQ · 60 fps. Some browsers can't play HEVC in the preview above even when the file is fine; it will still open in Photos, CapCut and TikTok.</p>
+</div>
+
+<div class="toast hidden" id="toast" role="alert"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var file=null, fileURL=null, outBlob=null, outName="", busy=false, cancelled=false;
+var meta={w:0,h:0,dur:0,fps:0,codec:"—"};
+var timerInt=null, t0=0;
+
+var drop=$("dropzone"), input=$("file-input"), orig=$("original-preview"), hdr=$("hdr-preview");
+/* The "after" side is a canvas copy of the ONE playing video, filtered
+   with CSS. Two <video> elements decoding the same file is what phones
+   show as a black box, and they drift out of sync besides. */
+var hdrCtx=hdr.getContext("2d"), previewDirty=true;
+orig.muted=true; orig.defaultMuted=true; orig.playsInline=true;
+
+/* ---------- playback that stays in the page ----------
+   playsinline was already set and Play still went full screen: an
+   in-app iPhone browser can be configured to ignore it
+   (allowsInlineMediaPlayback off), and then ANY real play() is handed
+   to the native full-screen player — no attribute overrides that.
+   So on an iPhone we never call play() at all. The video stays paused
+   and we advance its currentTime against the clock, a seek at a time,
+   which paints each frame inline exactly where it sits (the same trick
+   iphone-inline-video uses). It keeps real time and drops frames if a
+   seek is slow, so a heavy clip can look a touch less smooth than
+   native playback — but it can never leave the page, and it needs no
+   tap to start. Everywhere else, normal play(). If some other browser
+   still tries to take the preview full screen, we bail out of it and
+   switch to the seek-driven player on the spot. */
+var inlineBySeeking=/iPhone|iPod/.test(navigator.userAgent);
+function makePlayer(video,loop,guardFullscreen,onChange){
+  var p={manual:false,raf:0,clock:0,from:0,last:0};
+  p.playing=function(){return p.manual||(!video.paused&&!video.ended)};
+  p.stop=function(){
+    p.manual=false; cancelAnimationFrame(p.raf);
+    if(!video.paused)video.pause();
+    onChange();
+  };
+  function tick(now){
+    if(!p.manual)return;
+    p.raf=requestAnimationFrame(tick);
+    var dur=video.duration;
+    if(!isFinite(dur)||dur<=0)return;
+    var t=p.from+(now-p.clock)/1000;
+    if(t>=dur){
+      if(loop){t=t%dur;p.from=t;p.clock=now}
+      else{p.stop();try{video.currentTime=0}catch(e){}return}
+    }
+    /* one seek in flight at a time, at most ~30 a second */
+    if(video.seeking||now-p.last<33)return;
+    p.last=now;
+    try{video.currentTime=Math.min(t,Math.max(0,dur-0.05))}catch(e){}
+  }
+  p.start=function(){
+    if(!inlineBySeeking)return video.play();
+    var dur=video.duration;
+    if(isFinite(dur)&&dur>0&&(video.ended||video.currentTime>=dur-0.1)){
+      try{video.currentTime=0}catch(e){}
+    }
+    p.manual=true; p.clock=performance.now();
+    p.from=video.currentTime||0; p.last=0;
+    cancelAnimationFrame(p.raf); p.raf=requestAnimationFrame(tick);
+    onChange();
+    return null;
+  };
+  if(guardFullscreen)video.addEventListener("webkitbeginfullscreen",function(){
+    inlineBySeeking=true;
+    if(video.webkitExitFullscreen)video.webkitExitFullscreen();
+    video.pause();
+    setTimeout(function(){p.start()},60);
+  });
+  return p;
+}
+var previewPlayer=makePlayer(orig,true,true,function(){updatePlayBtn()});
+var exportPlayer=makePlayer($("export-preview"),false,false,function(){updateExportPlayBtn()});
+function updateExportPlayBtn(){
+  var playing=exportPlayer.playing();
+  $("export-play-icon").textContent=playing?"❚❚":"▶";
+  $("export-play-label").textContent=playing?"Pause":"Play";
+}
+/* On an iPhone the finished video loses its native controls (their
+   play button is the other door into full screen) and gets ours. */
+function syncExportControls(){
+  if(!inlineBySeeking)return;
+  var v=$("export-preview");
+  v.removeAttribute("controls"); v.muted=true; v.playsInline=true;
+  $("export-play-row").classList.remove("hidden");
+}
+function drawPreview(){
+  if(!orig.videoWidth||orig.readyState<2)return;
+  var scale=Math.min(1,1080/Math.max(orig.videoWidth,orig.videoHeight));
+  var w=Math.max(2,Math.round(orig.videoWidth*scale)),h=Math.max(2,Math.round(orig.videoHeight*scale));
+  if(hdr.width!==w||hdr.height!==h){hdr.width=w;hdr.height=h}
+  try{hdrCtx.drawImage(orig,0,0,w,h);previewDirty=false}catch(e){}
+}
+(function previewLoop(){
+  requestAnimationFrame(previewLoop);
+  if(file&&(!orig.paused||previewDirty))drawPreview();
+})();
+["loadeddata","canplay","seeked","timeupdate"].forEach(function(ev){
+  orig.addEventListener(ev,function(){previewDirty=true;drawPreview()});
+});
+
+function toast(msg,ms){var t=$("toast");t.textContent=msg;t.classList.remove("hidden");clearTimeout(t._h);t._h=setTimeout(function(){t.classList.add("hidden")},ms||4200)}
+function fmtBytes(n){if(n>1073741824)return (n/1073741824).toFixed(2)+" GB";if(n>1048576)return (n/1048576).toFixed(1)+" MB";return Math.max(1,Math.round(n/1024))+" KB"}
+function fmtDur(s){if(!isFinite(s))return "—";var m=Math.floor(s/60),r=s-m*60;return m+":"+(r<10?"0":"")+r.toFixed(r<10&&m===0?1:0).padStart(2,"0")}
+function fmtClock(s){s=Math.floor(s);var m=Math.floor(s/60),r=s%60;return (m<10?"0":"")+m+":"+(r<10?"0":"")+r}
+function paintRange(el){var p=(el.value-el.min)/(el.max-el.min)*100;el.style.setProperty("--fill",p+"%")}
+function intensity(){return +$("intensity").value}
+function peakNits(){return Math.round(100+intensity()*9)}
+/* The look, baked into every export and the preview: a real BT.709 ->
+   BT.2020 gamut conversion, plus a little extra pop — 10% more saturation (pulled back from 18%,
+   which was a touch too much)
+   around luma in gamma space, and a brightness lift strongest in midtones
+   and rolls off to nothing at white, so blacks stay black, highlights
+   never clip, and the chosen peak is still the peak. Deliberately mild:
+   the version before the natural-colors fix went neon, this is a nudge.
+   LOOK_LIFT is the linear-light gain at the bottom of the curve (mid gray
+   ends up about 20% brighter in linear light, roughly 8% on screen);
+   the libx265 path matches it with eq=gamma=1.10. */
+var LOOK_SAT=1.10, LOOK_LIFT=1.25;
+function applyPreviewFilter(){
+  var i=intensity()/100;
+  /* CSS has no soft shoulder, so this is the closest an SDR screen gets:
+     the same saturation, and the old slider brightness plus the lift. */
+  previewDirty=true;
+  hdr.style.filter="brightness("+((1.02+i*0.16)*1.07).toFixed(3)+") saturate("+LOOK_SAT+")";
+}
+
+/* ---------- file picking ---------- */
+$("choose-button").addEventListener("click",function(e){e.stopPropagation();input.click()});
+drop.addEventListener("click",function(){input.click()});
+drop.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();input.click()}});
+["dragenter","dragover"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add("drag")})});
+["dragleave","drop"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove("drag")})});
+drop.addEventListener("drop",function(e){var f=e.dataTransfer&&e.dataTransfer.files[0];if(f)loadFile(f)});
+input.addEventListener("change",function(){if(input.files[0])loadFile(input.files[0]);input.value=""});
+$("remove-file").addEventListener("click",function(e){e.stopPropagation();clearFile()});
+
+function clearFile(){
+  if(busy)return;
+  previewPlayer.stop(); exportPlayer.stop();
+  file=null; if(fileURL)URL.revokeObjectURL(fileURL); fileURL=null;
+  orig.removeAttribute("src"); orig.load(); hdrCtx.clearRect(0,0,hdr.width,hdr.height);
+  $("file-row").classList.add("hidden"); $("info-card").classList.add("hidden");
+  $("export-card").classList.add("hidden"); $("preview-empty").classList.remove("hidden");
+  $("compare-divider").classList.add("hidden");
+  $("play-toggle").disabled=true; $("compare-range").disabled=true; $("start-button").disabled=true;
+  $("compare-note").textContent="Choose a video to compare";
+  $("drop-title").textContent="Drop a video";
+  $("compare-frame").style.aspectRatio="16/9"; $("compare-frame").style.maxWidth="100%";
+  setStatus("Ready when you are","","—"); setProgress(0);
+}
+
+function loadFile(f){
+  if(busy)return;
+  if(!/^video\//.test(f.type)&&!/\.(mp4|mkv|mov|webm|m4v)$/i.test(f.name)){toast("That doesn't look like a video file.");return}
+  file=f; if(fileURL)URL.revokeObjectURL(fileURL); fileURL=URL.createObjectURL(f);
+  $("file-name").textContent=f.name;
+  $("file-size").textContent=fmtBytes(f.size)+" · stays on this device";
+  $("file-row").classList.remove("hidden");
+  $("export-card").classList.add("hidden");
+  $("drop-title").textContent="Drop a different video";
+  previewPlayer.stop();
+  orig.src=fileURL; previewDirty=true; applyPreviewFilter();
+  $("start-button").disabled=false;
+  sniff(f);
+}
+
+orig.addEventListener("loadedmetadata",function(){
+  meta.w=orig.videoWidth; meta.h=orig.videoHeight; meta.dur=orig.duration;
+  $("preview-empty").classList.add("hidden");
+  $("compare-divider").classList.remove("hidden");
+  $("play-toggle").disabled=false; $("compare-range").disabled=false;
+  $("compare-note").textContent="Same extra pop as the export — the real file is brighter on an HDR screen";
+  var frame=$("compare-frame");
+  if(meta.w&&meta.h){
+    frame.style.aspectRatio=meta.w+"/"+meta.h;
+    frame.style.maxWidth=(meta.h>meta.w)?"380px":"100%";
+  }
+  $("info-card").classList.remove("hidden");
+  $("meta-resolution").textContent=meta.w?meta.w+" × "+meta.h:"—";
+  $("meta-duration").textContent=fmtDur(meta.dur);
+  $("meta-bitrate").textContent=(file&&meta.dur)?(file.size*8/meta.dur/1e6).toFixed(1)+" Mbps":"—";
+  var n=$("compatibility-notice"), warn="";
+  if(meta.dur>45)warn="This clip is "+fmtDur(meta.dur)+" long. Converting every frame to 10-bit HDR at 60 fps takes a while at that length — a short edit (under ~30 seconds) will go a lot better.";
+  else if(meta.w*meta.h>2560*1440)warn="This is above 1440p. Converting to 10-bit HDR at 60 fps will be slow and memory-heavy in a browser, especially on a phone.";
+  else if(meta.dur>20)warn="Heads up: every frame gets converted to 10-bit HDR and interpolated to 60 fps on your device, so give it a few minutes and keep this page open.";
+  n.textContent=warn; n.classList.toggle("hidden",!warn);
+  /* nudge to a visible frame */
+  try{orig.currentTime=Math.min(0.15,(meta.dur||1)/4)}catch(e){}
+  measureFps();
+});
+orig.addEventListener("error",function(){
+  if(!file)return;
+  $("info-card").classList.remove("hidden");
+  var n=$("compatibility-notice");
+  n.textContent="Your browser can't preview this container (MKV often does this), but it can still be converted and exported at 60 fps.";
+  n.classList.remove("hidden");
+  $("compare-note").textContent="No preview for this container";
+});
+
+function measureFps(){
+  /* Counting frames needs a real play(), which is the full-screen trap
+     on an iPhone — skip the count and just start the inline preview. */
+  if(inlineBySeeking){$("meta-fps").textContent="→ 60 fps";previewPlayer.start();return}
+  if(!orig.requestVideoFrameCallback){$("meta-fps").textContent="—";var q=orig.play();if(q)q.catch(function(){drawPreview()});return}
+  var frames=0,start=null;
+  function cb(now,md){
+    if(start===null)start=md.mediaTime;
+    frames++;
+    if(md.mediaTime-start>=1||frames>90){
+      var d=md.mediaTime-start;
+      if(d>0.2){meta.fps=Math.round((frames-1)/d);$("meta-fps").textContent=(meta.fps>=58&&meta.fps<=62)?"60 fps":meta.fps+" → 60 fps"}
+      updatePlayBtn();
+      return;
+    }
+    orig.requestVideoFrameCallback(cb);
+  }
+  orig.muted=true;
+  var p=orig.play(); if(p)p.catch(function(){previewDirty=true;drawPreview()});
+  orig.requestVideoFrameCallback(cb);
+}
+
+/* sniff codec boxes without decoding */
+function sniff(f){
+  $("meta-codec").textContent="—";$("meta-audio").textContent="—";$("meta-pixfmt").textContent="—";$("meta-color").textContent="BT.709 SDR";
+  var ext=(f.name.split(".").pop()||"").toLowerCase();
+  if(ext==="webm"){$("meta-codec").textContent="VP8 / VP9";$("meta-audio").textContent="Opus / Vorbis";return}
+  f.slice(0,Math.min(f.size,8*1024*1024)).arrayBuffer().then(function(a){
+    return f.size>8*1024*1024?f.slice(f.size-8*1024*1024).arrayBuffer().then(function(b){return[a,b]}):[a];
+  }).then(function(bufs){
+    var s=bufs.map(function(b){var u=new Uint8Array(b),o="";for(var i=0;i<u.length;i+=8192)o+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return o}).join("");
+    var codec=s.indexOf("hvc1")>-1||s.indexOf("hev1")>-1?"HEVC (H.265)":s.indexOf("avc1")>-1?"H.264 / AVC":s.indexOf("av01")>-1?"AV1":s.indexOf("mp4v")>-1?"MPEG-4":"—";
+    meta.codec=codec; $("meta-codec").textContent=codec;
+    $("meta-audio").textContent=s.indexOf("mp4a")>-1?"AAC":s.indexOf("Opus")>-1?"Opus":"—";
+    $("meta-pixfmt").textContent=codec.indexOf("HEVC")>-1?"yuv420p (likely)":"yuv420p";
+    if(codec.indexOf("HEVC")>-1)$("meta-color").textContent="Check metadata";
+  }).catch(function(){});
+}
+
+/* ---------- settings ---------- */
+var inten=$("intensity");
+function syncIntensity(){
+  $("intensity-value").textContent=intensity();
+  $("nits-value").textContent=peakNits()+" nits";
+  paintRange(inten); applyPreviewFilter();
+}
+inten.addEventListener("input",syncIntensity); syncIntensity();
+
+
+/* ---------- compare ---------- */
+var cmp=$("compare-range");
+function setSplit(p){
+  p=Math.max(0,Math.min(100,p)); cmp.value=p; paintRange(cmp);
+  $("compare-overlay").style.clipPath="inset(0 0 0 "+p+"%)";
+  $("compare-divider").style.left=p+"%";
+}
+cmp.addEventListener("input",function(){setSplit(+cmp.value)}); setSplit(50);
+(function(){
+  var frame=$("compare-frame"),down=false;
+  function move(e){var r=frame.getBoundingClientRect();setSplit((e.clientX-r.left)/r.width*100)}
+  frame.addEventListener("pointerdown",function(e){if(!file||cmp.disabled)return;down=true;frame.setPointerCapture(e.pointerId);move(e)});
+  frame.addEventListener("pointermove",function(e){if(down)move(e)});
+  ["pointerup","pointercancel"].forEach(function(ev){frame.addEventListener(ev,function(){down=false})});
+})();
+
+function updatePlayBtn(){
+  var playing=previewPlayer.playing();
+  $("play-icon").textContent=playing?"❚❚":"▶";
+  $("play-label").textContent=playing?"Pause":"Play";
+}
+$("play-toggle").addEventListener("click",function(){
+  if(previewPlayer.playing()){previewPlayer.stop();previewDirty=true;drawPreview()}
+  else{var p=previewPlayer.start();if(p&&p.catch)p.catch(function(){toast("Your browser would not start the preview — tap Play again.")})}
+  setTimeout(updatePlayBtn,60);
+});
+function toggleExportPlay(){
+  if(exportPlayer.playing())exportPlayer.stop();
+  else{var p=exportPlayer.start();if(p&&p.catch)p.catch(function(){})}
+  updateExportPlayBtn();
+}
+$("export-play").addEventListener("click",toggleExportPlay);
+$("export-preview").addEventListener("click",function(){if(inlineBySeeking)toggleExportPlay()});
+/* a paused video on a phone can sit black until something seeks it */
+$("export-preview").addEventListener("loadedmetadata",function(){
+  var v=$("export-preview");
+  if(inlineBySeeking&&!exportPlayer.playing()){try{v.currentTime=Math.min(0.1,(v.duration||1)/4)}catch(e){}}
+});
+orig.addEventListener("play",updatePlayBtn); orig.addEventListener("pause",updatePlayBtn);
+
+/* ---------- status ---------- */
+function setStatus(text,cls,val){
+  $("process-status-text").textContent=text;
+  $("status-dot").className="status-dot"+(cls?" "+cls:"");
+  if(val!==undefined)$("progress-value").textContent=val;
+}
+function setProgress(p){
+  p=Math.max(0,Math.min(100,p));
+  $("progress-fill").style.width=p+"%";
+  $("progress-track").setAttribute("aria-valuenow",Math.round(p));
+  $("progress-value").textContent=busy?Math.round(p)+"%":(p>=100?"100%":"—");
+}
+function logLine(s){
+  var l=$("log"); l.classList.remove("hidden");
+  l.textContent=(l.textContent+s+"\n").slice(-3500); l.scrollTop=l.scrollHeight;
+}
+function startTimer(){t0=Date.now();clearInterval(timerInt);timerInt=setInterval(function(){$("elapsed-time").textContent=fmtClock((Date.now()-t0)/1000)},500)}
+function stopTimer(){clearInterval(timerInt)}
+function begin(msg){
+  busy=true;cancelled=false;
+  $("start-button").disabled=true;$("cancel-button").classList.remove("hidden");
+  $("export-card").classList.add("hidden");$("log").textContent="";$("log").classList.add("hidden");
+  $("elapsed-time").textContent="00:00";startTimer();setProgress(0);
+  setStatus(msg,"working","0%");
+  previewPlayer.stop();previewDirty=true;drawPreview();updatePlayBtn();
+}
+function end(){
+  busy=false;stopTimer();
+  $("start-button").disabled=!file;$("cancel-button").classList.add("hidden");
+}
+function fail(msg){
+  end();setStatus("Something went wrong","error","—");setProgress(0);
+  $("process-message").textContent=msg; toast(msg,7000);
+}
+function finish(blob,name,note){
+  outBlob=blob;outName=name;end();setProgress(100);
+  setStatus("Done","done","100%");
+  $("process-message").textContent="Finished in "+fmtClock((Date.now()-t0)/1000)+". Your video never left this device.";
+  var url=URL.createObjectURL(blob);
+  exportPlayer.stop(); syncExportControls();
+  $("export-preview").src=url;
+  var d=$("download-button");d.href=url;d.setAttribute("download",name);
+  $("output-name").textContent=name;
+  $("output-stats").textContent=fmtBytes(blob.size)+" · "+(meta.w?meta.w+" × "+meta.h+" · ":"")+"60 fps · "+peakNits()+" nits peak · "+intensity()+"% intensity";
+  $("export-title").textContent="Your HDR10 video is ready — 60 fps";
+  if(note)$("export-note").textContent=note;
+  $("export-card").classList.remove("hidden");
+  $("export-card").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+$("close-export").addEventListener("click",function(){exportPlayer.stop();$("export-card").classList.add("hidden")});
+$("save-button").addEventListener("click",function(){
+  if(!outBlob)return;
+  var f=new File([outBlob],outName,{type:outBlob.type||"video/mp4"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    navigator.share({files:[f]}).catch(function(){});
+  }else{
+    toast("No share sheet here — use Download, or press and hold the video above and choose Save Video.",6000);
+  }
+});
+
+var encodeWorker=null, hardwareEncoder=null;
+
+$("cancel-button").addEventListener("click",function(){
+  cancelled=true;
+  if(encodeWorker){try{encodeWorker.terminate()}catch(e){} encodeWorker=null}
+  if(hardwareEncoder){try{hardwareEncoder.close()}catch(e){} hardwareEncoder=null}
+  end();setProgress(0);setStatus("Cancelled","","—");
+  $("process-message").textContent="Cancelled. Nothing was uploaded anywhere — run it again whenever.";
+});
+
+$("start-button").addEventListener("click",function(){
+  if(!file||busy)return;
+  runExport();
+});
+
+/* ================= HDR10 export =================
+   Why two encoders: libx265 always starts its own worker threads, so in
+   FFmpeg.wasm it only runs in the multithreaded core, which needs a
+   cross-origin isolated page (SharedArrayBuffer). In-app browsers and
+   many phone webviews don't provide that — that was the old export error.
+   So the phone's own hardware HEVC Main 10 encoder (WebCodecs) is tried
+   first, multithreaded libx265 second, automatically, no buttons.
+
+   Color, both paths: a real BT.709 -> BT.2020 gamut conversion in linear
+   light, then PQ with SDR white at the chosen peak, plus the baked-in
+   look above (LOOK_SAT / LOOK_LIFT): a little more saturation and a
+   midtone brightness lift with a soft shoulder. (The original chain
+   reinterpreted gamma codes as PQ in the wider gamut, which crushed
+   midtones and went neon; this boost is on top of the correct math.) */
+
+var HDR_SPACE={primaries:"bt2020",transfer:"pq",matrix:"bt2020-ncl",fullRange:false};
+
+function canUseMultithread(){
+  return window.crossOriginIsolated===true&&typeof SharedArrayBuffer!=="undefined"&&typeof Worker!=="undefined";
+}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+
+/* Fetch a library and run it from a blob URL: some CDNs serve .cjs with a
+   content type browsers refuse to execute, and pthread workers cannot be
+   spawned cross-origin at all. */
+async function fetchBlobURL(urls,type,onBytes){
+  var last=null;
+  for(var i=0;i<urls.length;i++){
+    try{
+      var res=await fetch(urls[i],{mode:"cors",credentials:"omit"});
+      if(!res.ok)throw new Error("HTTP "+res.status);
+      var blob;
+      if(onBytes&&res.body&&res.body.getReader){
+        var reader=res.body.getReader(),parts=[];
+        for(;;){var r=await reader.read();if(r.done)break;parts.push(r.value);onBytes(r.value.byteLength)}
+        blob=new Blob(parts,{type:type});
+      }else{
+        blob=new Blob([await res.arrayBuffer()],{type:type});
+      }
+      return URL.createObjectURL(blob);
+    }catch(e){last=e}
+  }
+  throw new Error("download failed ("+((last&&last.message)||last)+")");
+}
+function runScript(url){
+  return new Promise(function(res,rej){
+    var s=document.createElement("script");s.src=url;
+    s.onload=function(){res()};s.onerror=function(){rej(new Error("script failed to load"))};
+    document.head.appendChild(s);
+  });
+}
+
+async function runExport(){
+  var peak=peakNits(), problems=[];
+  begin("Preparing the encoder…");
+  try{
+    await runHardware(peak);
+    return;
+  }catch(e){
+    if(hardwareEncoder){try{hardwareEncoder.close()}catch(e2){} hardwareEncoder=null}
+    if(cancelled)return;
+    problems.push("Hardware encoder: "+((e&&e.message)||e));
+    logLine(problems[problems.length-1]);
+  }
+  if(canUseMultithread()){
+    try{
+      setStatus("Switching to the libx265 encoder…","working");
+      await runX265(peak);
+      return;
+    }catch(e){
+      if(cancelled)return;
+      problems.push("libx265: "+((e&&e.message)||e));
+      logLine(problems[problems.length-1]);
+    }
+  }else{
+    problems.push("libx265: this browser view is not cross-origin isolated, so the multithreaded encoder cannot start here.");
+    logLine(problems[problems.length-1]);
+  }
+  fail("Export could not run in this browser view. The exact reason is in the log above — send me a screenshot of it and I can fix that exact step. Opening the page in Safari or Chrome itself (not an in-app browser) is worth one try too.");
+}
+
+function outputName(){return (file.name.replace(/\.[^.]+$/,"")||"video")+"_HDR10_60fps.mp4"}
+function exportNote(peak,how){
+  return "10-bit HEVC Main 10 · BT.2020 · SMPTE ST 2084 (PQ) · 60 fps · "+peak+" nits, "+how+
+    ". About 10% more saturation and a gentle midtone brightness lift are baked in — blacks stay black and highlights roll off instead of clipping, so it pops without going neon. "+
+    "The in-between frames are interpolated, with scene-cut detection so hard chops stay hard. "+
+    "Some browsers can't play HEVC in the preview above even when the file is fine; it will still open in Photos, CapCut and TikTok. "+
+    "This is built for the really-bright look: on an HDR phone the screen boosts for the video, so TikTok's like/comment buttons can look dim and grey next to it. Check it in Photos first -- that's the reliable test -- because TikTok sometimes recompresses an upload and tones the HDR down. Upload the file as-is from your phone; re-exporting it through CapCut or another SDR editor strips the HDR for sure. Older/non-HDR screens just show a normal, slightly punchier version.";
+}
+
+/* ---------- shared color conversion (hardware path) ---------- */
+function makeConverter(peak){
+  /* 4096 entries, not 256: the saturation boost lands between byte values */
+  var lin=new Float32Array(4096),i,v;
+  for(i=0;i<4096;i++){v=i/4095;lin[i]=v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4)}
+  var m1=0.1593017578125,m2=78.84375,c1=0.8359375,c2=18.8515625,c3=18.6875;
+  var pq=new Float32Array(65536);
+  for(i=1;i<65536;i++){
+    /* Brightness lift with a soft shoulder: LOOK_LIFT gain in the shadows,
+       easing to exactly 1.0 at white, so midtones get brighter, black
+       stays black, and nothing clips above the chosen peak. */
+    var x=i/65535; x=x*LOOK_LIFT/(1+(LOOK_LIFT-1)*x);
+    var y=Math.pow(x*peak/10000,m1);
+    pq[i]=Math.pow((c1+c2*y)/(1+c3*y),m2);
+  }
+  return {lin:lin,pq:pq};
+}
+function makePlanes(w,h,withRGB){
+  var buffer=new ArrayBuffer((w*h+w*h/2)*2);
+  return {
+    buffer:buffer,
+    Y:new Uint16Array(buffer,0,w*h),
+    U:new Uint16Array(buffer,w*h*2,w*h/4),
+    V:new Uint16Array(buffer,w*h*2+w*h/2,w*h/4),
+    pqRGB:withRGB?new Float32Array(w*h*3):null,
+    t:0,dur:0
+  };
+}
+/* sRGB canvas pixels -> a little more saturation -> linear BT.709 ->
+   linear BT.2020 -> PQ (with the brightness lift) -> 10-bit BT.2020
+   non-constant-luminance YCbCr, limited range. The base conversion was
+   checked against zscale: white lands exactly on the chosen peak.
+   Saturation is boosted in gamma space, like the CSS preview and
+   ffmpeg's eq, on purpose: the same boost in linear light shoves already
+   saturated colors to the BT.2020 gamut edge (a bright yellow's chroma
+   nearly tripled in testing) — neon again. In gamma space skin and
+   field green gain a little chroma and brights stay put. */
+function convertRGBA(rgba,w,h,conv,out){
+  var lin=conv.lin,pq=conv.pq,Y=out.Y,U=out.U,V=out.V,pqRGB=out.pqRGB,n=w*h;
+  for(var i=0,j=0,k=0;i<n;i++,j+=4,k+=3){
+    var r=rgba[j],g=rgba[j+1],b=rgba[j+2];
+    var lum=0.2126*r+0.7152*g+0.0722*b;
+    r=lum+(r-lum)*LOOK_SAT; g=lum+(g-lum)*LOOK_SAT; b=lum+(b-lum)*LOOK_SAT;
+    r=lin[r<=0?0:r>=255?4095:(r*16.0588)|0];
+    g=lin[g<=0?0:g>=255?4095:(g*16.0588)|0];
+    b=lin[b<=0?0:b>=255?4095:(b*16.0588)|0];
+    var R=0.6274040*r+0.3292820*g+0.0433136*b;
+    var G=0.0690970*r+0.9195400*g+0.0113622*b;
+    var B=0.0163916*r+0.0880132*g+0.8955950*b;
+    R=pq[R<=0?0:R>=1?65535:(R*65535)|0];
+    G=pq[G<=0?0:G>=1?65535:(G*65535)|0];
+    B=pq[B<=0?0:B>=1?65535:(B*65535)|0];
+    pqRGB[k]=R;pqRGB[k+1]=G;pqRGB[k+2]=B;
+    Y[i]=64+876*(0.2627*R+0.6780*G+0.0593*B)+0.5;
+  }
+  var cw=w>>1,ch=h>>1;
+  for(var y=0;y<ch;y++){
+    var row0=y*2*w*3,row1=row0+w*3;
+    for(var x=0;x<cw;x++){
+      var a=row0+x*6,b2=row1+x*6;
+      var R2=(pqRGB[a]+pqRGB[a+3]+pqRGB[b2]+pqRGB[b2+3])*0.25;
+      var G2=(pqRGB[a+1]+pqRGB[a+4]+pqRGB[b2+1]+pqRGB[b2+4])*0.25;
+      var B2=(pqRGB[a+2]+pqRGB[a+5]+pqRGB[b2+2]+pqRGB[b2+5])*0.25;
+      var yv=0.2627*R2+0.6780*G2+0.0593*B2,idx=y*cw+x;
+      var u=512+896*(B2-yv)/1.8814+0.5, v2=512+896*(R2-yv)/1.4746+0.5;
+      U[idx]=u<64?64:u>960?960:u;
+      V[idx]=v2<64?64:v2>960?960:v2;
+    }
+  }
+  return out;
+}
+function blendPlanes(a,b,f,out){
+  var g=1-f;
+  ["Y","U","V"].forEach(function(p){
+    var A=a[p],B=b[p],O=out[p];
+    for(var i=0;i<O.length;i++)O[i]=A[i]*g+B[i]*f+0.5;
+  });
+  return out;
+}
+function isSceneCut(a,b){
+  var A=a.Y,B=b.Y,sum=0,count=0;
+  for(var i=0;i<A.length;i+=997){sum+=Math.abs(A[i]-B[i]);count++}
+  return count&&sum/count>80; /* ~8% of the 10-bit range, like ffmpeg's framerate */
+}
+
+/* mdcv (mastering display) + clli (content light level) boxes, which
+   hardware encoders and muxers tend to leave out. */
+function injectHdrBoxes(buf,peak){
+  var d=new Uint8Array(buf),dv=new DataView(d.buffer,d.byteOffset,d.byteLength);
+  function type(o){return String.fromCharCode(d[o+4],d[o+5],d[o+6],d[o+7])}
+  function children(start,end){
+    var out=[],o=start;
+    while(o+8<=end){
+      var size=dv.getUint32(o),t=type(o);
+      if(size===1)size=Number(dv.getBigUint64(o+8));
+      else if(size===0)size=end-o;
+      if(size<8||o+size>end+8)break;
+      out.push({o:o,size:size,t:t});o+=size;
+    }
+    return out;
+  }
+  function find(list,t){for(var i=0;i<list.length;i++)if(list[i].t===t)return list[i];return null}
+  var top=children(0,d.length),moov=find(top,"moov");
+  if(!moov)return buf;
+  var hvc1=null,chain=null;
+  var traks=children(moov.o+8,moov.o+moov.size).filter(function(b){return b.t==="trak"});
+  for(var ti=0;ti<traks.length&&!hvc1;ti++){
+    var cur=traks[ti],path=[moov,cur],ok=true;
+    ["mdia","minf","stbl"].forEach(function(name){
+      if(!ok)return;
+      cur=find(children(cur.o+8,cur.o+cur.size),name);
+      if(!cur){ok=false;return}
+      path.push(cur);
+    });
+    if(!ok)continue;
+    var stsd=find(children(cur.o+8,cur.o+cur.size),"stsd");
+    if(!stsd)continue;
+    path.push(stsd);
+    var entries=children(stsd.o+16,stsd.o+stsd.size);
+    var entry=find(entries,"hvc1")||find(entries,"hev1");
+    if(entry){hvc1=entry;path.push(entry);chain=path}
+  }
+  if(!hvc1)return buf;
+  var existing="";
+  for(var q=hvc1.o;q<hvc1.o+hvc1.size;q++)existing+=String.fromCharCode(d[q]);
+  /* An existing colr box that says BT.709 would fight the SPS, so point
+     it at BT.2020/PQ; add whichever of colr/mdcv/clli is missing. */
+  var colrAt=existing.indexOf("colr");
+  if(colrAt>-1&&existing.substr(colrAt+4,4)==="nclx"){
+    var co=hvc1.o+colrAt;
+    dv.setUint16(co+8,9);dv.setUint16(co+10,16);dv.setUint16(co+12,9);d[co+14]=0;
+  }
+  var boxes=[];
+  if(colrAt<0){
+    var colr=new Uint8Array(19),kv=new DataView(colr.buffer);
+    kv.setUint32(0,19);colr.set([99,111,108,114,110,99,108,120],4);
+    kv.setUint16(12,9);kv.setUint16(14,16);kv.setUint16(16,9);colr[18]=0;
+    boxes.push(colr);
+  }
+  if(existing.indexOf("mdcv")<0){
+    var mdcv=new Uint8Array(32),mv=new DataView(mdcv.buffer);
+    mv.setUint32(0,32);mdcv.set([109,100,99,118],4);
+    [13250,34500,7500,3000,34000,16000,15650,16450].forEach(function(v,i){mv.setUint16(8+i*2,v)});
+    mv.setUint32(24,peak*10000);mv.setUint32(28,50);
+    boxes.push(mdcv);
+  }
+  if(existing.indexOf("clli")<0){
+    var clli=new Uint8Array(12),cv=new DataView(clli.buffer);
+    cv.setUint32(0,12);clli.set([99,108,108,105],4);
+    cv.setUint16(8,peak);cv.setUint16(10,Math.round(peak*0.4));
+    boxes.push(clli);
+  }
+  if(!boxes.length)return buf;
+  var add=boxes.reduce(function(n,b){return n+b.length},0);
+  var at=hvc1.o+hvc1.size,out=new Uint8Array(d.length+add),wp=at;
+  out.set(d.subarray(0,at));
+  boxes.forEach(function(b){out.set(b,wp);wp+=b.length});
+  out.set(d.subarray(at),at+add);
+  var ov=new DataView(out.buffer);
+  chain.forEach(function(b){ov.setUint32(b.o,b.size+add)});
+  var mdat=find(top,"mdat");
+  if(mdat&&mdat.o>at){
+    (function walk(start,end){
+      children(start,end).forEach(function(b){
+        if(b.t==="stco"||b.t==="co64"){
+          var count=dv.getUint32(b.o+12);
+          for(var i=0;i<count;i++){
+            if(b.t==="stco"){
+              var p=b.o+16+i*4,v=dv.getUint32(p);
+              if(v>=at)ov.setUint32(p+(p>=at?add:0),v+add);
+            }else{
+              var p2=b.o+16+i*8,v2=dv.getBigUint64(p2);
+              if(v2>=BigInt(at))ov.setBigUint64(p2+(p2>=at?add:0),v2+BigInt(add));
+            }
+          }
+        }else if(["moov","trak","mdia","minf","stbl","edts","dinf"].indexOf(b.t)>-1){
+          walk(b.o+8,b.o+b.size);
+        }
+      });
+    })(moov.o+8,moov.o+moov.size);
+  }
+  return out.buffer;
+}
+
+/* HEVC SPS colour patcher: set VUI to BT.2020 / PQ / BT.2020-NCL, limited.
+   Hardware encoders (VideoToolbox especially) often signal BT.709 in the
+   SPS no matter what the frames were tagged, and TikTok/ffmpeg read the
+   SPS first -- so without this the PQ pixels get shown as SDR. */
+function rbspUnescape(bytes){
+  var out=[];
+  for(var i=0;i<bytes.length;i++){
+    if(i+2<bytes.length&&bytes[i]===0&&bytes[i+1]===0&&bytes[i+2]===3){out.push(0,0);i+=2}
+    else out.push(bytes[i]);
+  }
+  return out;
+}
+function rbspEscape(bytes){
+  var out=[],zeros=0;
+  for(var i=0;i<bytes.length;i++){
+    var b=bytes[i];
+    if(zeros>=2&&b<=3){out.push(3);zeros=0}
+    out.push(b); zeros=(b===0)?zeros+1:0;
+  }
+  return new Uint8Array(out);
+}
+function patchHevcSps(nal){
+  try{
+    if(nal.length<4||((nal[0]>>1)&63)!==33)return nal;
+    var rbsp=rbspUnescape(nal.subarray(2)),bits=[];
+    rbsp.forEach(function(b){for(var i=7;i>=0;i--)bits.push((b>>i)&1)});
+    var p=0;
+    function u(n){var v=0;while(n--){if(p>=bits.length)throw 0;v=v*2+bits[p++]}return v}
+    function ue(){var z=0;while(u(1)===0){z++;if(z>31)throw 0}return (1<<z)-1+u(z)}
+    function ptl(maxSub){
+      u(2);u(1);u(5);u(32);u(4);u(44);u(8);
+      var prof=[],lev=[],i;
+      for(i=0;i<maxSub;i++){prof[i]=u(1);lev[i]=u(1)}
+      if(maxSub>0)for(i=maxSub;i<8;i++)u(2);
+      for(i=0;i<maxSub;i++){if(prof[i]){u(2);u(1);u(5);u(32);u(4);u(44)}if(lev[i])u(8)}
+    }
+    u(4); var maxSub=u(3); u(1);
+    ptl(maxSub);
+    ue(); /* sps id */
+    var chroma=ue(); if(chroma===3)u(1);
+    ue();ue(); /* w h */
+    if(u(1)){ue();ue();ue();ue()} /* conformance */
+    ue();ue(); /* bit depths */
+    var log2MaxPoc=ue()+4;
+    var ordering=u(1),i;
+    for(i=ordering?0:maxSub;i<=maxSub;i++){ue();ue();ue()}
+    ue();ue();ue();ue();ue();ue();
+    if(u(1)){ if(u(1))return nal; } /* scaling list data: leave alone */
+    u(1);u(1); /* amp, sao */
+    if(u(1)){u(4);u(4);ue();ue();u(1)} /* pcm */
+    var numSt=ue(),numDelta=[];
+    for(i=0;i<numSt;i++){
+      var inter=(i>0)?u(1):0;
+      if(inter){
+        u(1);ue(); /* delta sign, abs delta */
+        var ref=numDelta[i-1],count=0;
+        for(var j=0;j<=ref;j++){var used=u(1);var d=used?1:u(1);if(used||d)count++}
+        numDelta[i]=count;
+      }else{
+        var neg=ue(),pos=ue();
+        for(var a=0;a<neg;a++){ue();u(1)}
+        for(var b=0;b<pos;b++){ue();u(1)}
+        numDelta[i]=neg+pos;
+      }
+    }
+    if(u(1)){var nlt=ue();for(i=0;i<nlt;i++){u(log2MaxPoc);u(1)}}
+    u(1);u(1); /* temporal mvp, strong intra */
+    var vuiPos=p, hasVui=u(1);
+    function put(arr,pos,val,n){for(var k=n-1;k>=0;k--)arr[pos++]=((val>>k)&1);return pos}
+    function field(val,n){var a=[];put(a,0,val,n);return a}
+    var colour=field(9,8).concat(field(16,8),field(9,8));
+    if(!hasVui){
+      bits[vuiPos]=1;
+      var vui=[0,0,1].concat(field(5,3),[0,1],colour,[0,0,0,0,0,0,0,0,0]);
+      bits.splice.apply(bits,[p,0].concat(vui));
+    }else{
+      if(u(1)){var idc=u(8);if(idc===255){u(16);u(16)}}
+      if(u(1))u(1); /* overscan */
+      var sigPos=p;
+      if(!u(1)){
+        bits[sigPos]=1;
+        bits.splice.apply(bits,[p,0].concat(field(5,3),[0,1],colour));
+      }else{
+        u(3); var rangePos=p; u(1); bits[rangePos]=0;
+        var descPos=p;
+        if(!u(1)){bits[descPos]=1;bits.splice.apply(bits,[p,0].concat(colour))}
+        else{var q=p;q=put(bits,q,9,8);q=put(bits,q,16,8);put(bits,q,9,8)}
+      }
+    }
+    /* trim to rbsp trailing bit, then re-pad */
+    var end=bits.length;
+    while(end>0&&bits[end-1]===0)end--;
+    bits=bits.slice(0,end); /* last bit is the trailing 1 */
+    while(bits.length%8)bits.push(0);
+    var out=[];
+    for(i=0;i<bits.length;i+=8){var v=0;for(var k2=0;k2<8;k2++)v=v*2+bits[i+k2];out.push(v)}
+    var esc=rbspEscape(out),res=new Uint8Array(2+esc.length);
+    res.set(nal.subarray(0,2));res.set(esc,2);
+    return res;
+  }catch(e){return nal}
+}
+/* Patch every SPS in an hvcC description. Returns {data,lengthSize} or null. */
+function patchHvcC(desc){
+  try{
+    var d=desc instanceof Uint8Array?desc:new Uint8Array(desc&&desc.buffer?desc.buffer:desc);
+    if(desc&&desc.byteOffset!==undefined&&!(desc instanceof Uint8Array))d=new Uint8Array(desc.buffer,desc.byteOffset,desc.byteLength);
+    if(d.length<23||d[0]!==1)return null;
+    var lengthSize=(d[21]&3)+1, numArrays=d[22], p=23, out=Array.from(d.subarray(0,23));
+    for(var a=0;a<numArrays;a++){
+      if(p+3>d.length)return null;
+      var type=d[p]&63, count=(d[p+1]<<8)|d[p+2]; out.push(d[p],d[p+1],d[p+2]); p+=3;
+      for(var n=0;n<count;n++){
+        var len=(d[p]<<8)|d[p+1]; p+=2;
+        var nal=d.subarray(p,p+len); p+=len;
+        if(type===33)nal=patchHevcSps(nal);
+        out.push((nal.length>>8)&255,nal.length&255);
+        nal.forEach(function(b){out.push(b)});
+      }
+    }
+    return {data:new Uint8Array(out),lengthSize:lengthSize};
+  }catch(e){return null}
+}
+
+/* ================= hardware HEVC Main 10 (WebCodecs) =================
+   The phone bug: Safari/WebKit throws on I420P10 buffer frames (the
+   10/12-bit planar formats are still behind an off-by-default flag), and
+   the old code treated that as "no hardware encoder", so a phone in an
+   in-app browser -- where libx265 can't run either -- could never export.
+   The iPhone's HEVC Main 10 encoder itself is fine; it just has to be fed
+   a format WebKit accepts. So negotiate the frame format (10-bit where
+   it exists, NV12/I420/RGBA otherwise -- our PQ YCbCr scaled to 8-bit,
+   which the Main 10 encoder stores back as 10-bit), and prove each
+   combination with a real one-frame test encode before trusting it,
+   because isConfigSupported says yes to things that then die. */
+function frameLayout(format,w,h){
+  if(format==="I420P10")return [{offset:0,stride:w*2},{offset:w*h*2,stride:w},{offset:w*h*2+w*h/2,stride:w}];
+  if(format==="NV12")return [{offset:0,stride:w},{offset:w*h,stride:w}];
+  if(format==="I420")return [{offset:0,stride:w},{offset:w*h,stride:w/2},{offset:w*h+w*h/4,stride:w/2}];
+  return [{offset:0,stride:w*4}]; /* RGBA */
+}
+function frameBytes(format,w,h){
+  if(format==="I420P10")return (w*h+w*h/2)*2;
+  if(format==="RGBA")return w*h*4;
+  return w*h+w*h/2;
+}
+function makeFrame(format,buffer,w,h,timestamp,duration){
+  var init={format:format,codedWidth:w,codedHeight:h,timestamp:timestamp,
+            layout:frameLayout(format,w,h)};
+  if(duration)init.duration=duration;
+  try{init.colorSpace=HDR_SPACE;return new VideoFrame(buffer,init)}
+  catch(e){delete init.colorSpace;return new VideoFrame(buffer,init)}
+}
+function formatConstructible(format){
+  try{
+    var buf=new ArrayBuffer(frameBytes(format,64,64));
+    makeFrame(format,buf,64,64,0,0).close();return true;
+  }catch(e){return false}
+}
+/* Our converted 10-bit limited-range planes in whatever the encoder eats.
+   8-bit is exactly 10-bit/4 here (64-940 -> 16-235, 64-960 -> 16-240). */
+function planesToBuffer(planes,format,w,h,buf){
+  if(format==="I420P10")return planes.buffer;
+  var o=new Uint8Array(buf),Y=planes.Y,U=planes.U,V=planes.V,i;
+  if(format==="NV12"){
+    for(i=0;i<Y.length;i++)o[i]=(Y[i]+2)>>2;
+    var c=w*h;
+    for(i=0;i<U.length;i++){o[c+i*2]=(U[i]+2)>>2;o[c+i*2+1]=(V[i]+2)>>2}
+  }else if(format==="I420"){
+    for(i=0;i<Y.length;i++)o[i]=(Y[i]+2)>>2;
+    var c2=w*h;
+    for(i=0;i<U.length;i++){o[c2+i]=(U[i]+2)>>2;o[c2+U.length+i]=(V[i]+2)>>2}
+  }else{ /* RGBA, PQ BT.2020 values, nearest chroma */
+    var cw=w>>1;
+    for(var y=0;y<h;y++)for(var x=0;x<w;x++){
+      var idx=y*w+x,ci=(y>>1)*cw+(x>>1);
+      var yv=(Y[idx]-64)/876;
+      var B=yv+(U[ci]-512)/896*1.8814,R=yv+(V[ci]-512)/896*1.4746;
+      var G=(yv-0.2627*R-0.0593*B)/0.6780,j=idx*4;
+      o[j]=Math.max(0,Math.min(255,R*255+0.5));
+      o[j+1]=Math.max(0,Math.min(255,G*255+0.5));
+      o[j+2]=Math.max(0,Math.min(255,B*255+0.5));
+      o[j+3]=255;
+    }
+  }
+  return buf;
+}
+function testEncode(config,format,w,h){
+  return new Promise(function(resolve){
+    var done=false,enc=null;
+    function finish(ok){if(done)return;done=true;try{if(enc)enc.close()}catch(e){}resolve(ok)}
+    setTimeout(function(){finish(false)},6000);
+    try{
+      enc=new VideoEncoder({
+        output:function(chunk,metadata){
+          var dc=metadata&&metadata.decoderConfig;
+          finish(!!(chunk&&chunk.byteLength&&dc&&dc.description));
+        },
+        error:function(){finish(false)}
+      });
+      enc.configure(config);
+      var buf=new ArrayBuffer(frameBytes(format,w,h));
+      if(format==="I420P10")new Uint16Array(buf).fill(512);
+      else new Uint8Array(buf).fill(format==="RGBA"?255:128);
+      var f=makeFrame(format,buf,w,h,0,Math.round(1000000/60));
+      enc.encode(f,{keyFrame:true});f.close();
+      enc.flush().then(function(){setTimeout(function(){finish(false)},300)}).catch(function(){finish(false)});
+    }catch(e){finish(false)}
+  });
+}
+async function probeHardware(w,h){
+  if(typeof VideoEncoder==="undefined"||typeof VideoFrame==="undefined")return null;
+  var formats=["I420P10","NV12","I420","RGBA"].filter(formatConstructible);
+  if(!formats.length)return null;
+  var bitrate=Math.round(Math.min(28000000,Math.max(6000000,w*h*60*0.13)));
+  var codecs=["hvc1.2.4.L153.B0","hvc1.2.4.L150.B0","hvc1.2.4.L156.B0",
+              "hev1.2.4.L153.B0","hvc1.2.4.L123.B0","hev1.2.4.L150.B0"];
+  var configs=[];
+  for(var i=0;i<codecs.length;i++){
+    for(var j=0;j<3;j++){
+      var cfg={codec:codecs[i],width:w,height:h,bitrate:bitrate,framerate:60};
+      if(j<2)cfg.hevc={format:"hevc"};
+      if(j===0){cfg.hardwareAcceleration="prefer-hardware";cfg.latencyMode="quality"}
+      try{
+        var s=await VideoEncoder.isConfigSupported(cfg);
+        /* keep every variant of the first codec: prefer-hardware/quality
+           is exactly the kind of thing one browser accepts and another
+           quietly fails to encode with */
+        if(s&&s.supported){configs.push(s.config||cfg);if(i>0)break}
+      }catch(e){}
+    }
+    if(configs.length>=6)break;
+  }
+  var attempts=0;
+  for(var f=0;f<formats.length;f++){
+    for(var c=0;c<configs.length&&attempts<10;c++,attempts++){
+      if(cancelled)return null;
+      if(await testEncode(configs[c],formats[f],w,h)){
+        logLine("Encoder: "+configs[c].codec+" fed "+formats[f]+" frames (test encode OK).");
+        return {config:configs[c],format:formats[f]};
+      }
+    }
+  }
+  return null;
+}
+function patchChunkSps(chunk,lengthSize){
+  try{
+    if(!lengthSize)return chunk;
+    var data=new Uint8Array(chunk.byteLength);chunk.copyTo(data);
+    var p=0,out=[],changed=false;
+    while(p+lengthSize<=data.length){
+      var len=0;for(var i=0;i<lengthSize;i++)len=len*256+data[p+i];
+      if(len<=0||p+lengthSize+len>data.length)return chunk;
+      var nal=data.subarray(p+lengthSize,p+lengthSize+len);
+      if(((nal[0]>>1)&63)===33){var q=patchHevcSps(nal);if(q!==nal)changed=true;nal=q}
+      for(var k=lengthSize-1;k>=0;k--)out.push((nal.length>>(8*k))&255);
+      nal.forEach(function(b){out.push(b)});
+      p+=lengthSize+len;
+    }
+    if(!changed||p!==data.length)return chunk;
+    return new EncodedVideoChunk({type:chunk.type,timestamp:chunk.timestamp,
+      duration:chunk.duration||undefined,data:new Uint8Array(out)});
+  }catch(e){return chunk}
+}
+
+async function runHardware(peak){
+  if(typeof VideoEncoder==="undefined"||typeof VideoFrame==="undefined"){
+    throw new Error("no WebCodecs encoder in this browser");
+  }
+  setStatus("Loading the video reader…","working");
+  if(!window.Mediabunny){
+    var url=await fetchBlobURL([
+      "https://unpkg.com/mediabunny@1.66.8/dist/bundles/mediabunny.cjs",
+      "https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.cjs"
+    ],"text/javascript");
+    await runScript(url);
+  }
+  var MB=window.Mediabunny;
+  if(!MB)throw new Error("video reader did not load");
+
+  var input=new MB.Input({formats:MB.ALL_FORMATS,source:new MB.BlobSource(file)});
+  var track=await input.getPrimaryVideoTrack();
+  if(!track)throw new Error("no video track found in this file");
+  if(!(await track.canDecode()))throw new Error("this browser cannot decode the video track ("+(await track.getCodec())+")");
+  var w=(await track.getDisplayWidth())&~1,h=(await track.getDisplayHeight())&~1;
+  if(!w||!h)throw new Error("could not read the video dimensions");
+  setStatus("Testing your device's encoder…","working");
+  /* Native size first; if the encoder won't take it (4K60 on a phone,
+     say), step down instead of giving up. TikTok tops out at 1080x1920
+     anyway. */
+  var picked=null,longEdge=Math.max(w,h);
+  var sizes=[1,1920/longEdge,1280/longEdge].filter(function(k,i,a){
+    return k<=1&&a.indexOf(k)===i&&(i===0||k<1);
+  });
+  for(var si=0;si<sizes.length&&!picked;si++){
+    var tw=Math.max(2,Math.round(w*sizes[si]/2)*2),th=Math.max(2,Math.round(h*sizes[si]/2)*2);
+    picked=await probeHardware(tw,th);
+    if(picked&&(tw!==w||th!==h)){logLine("Encoder would not take "+w+"x"+h+"; exporting "+tw+"x"+th+".");w=tw;h=th}
+  }
+  if(!picked)throw new Error("no HEVC Main 10 encoder combination passed a test encode in this browser");
+  var config=picked.config,frameFormat=picked.format;
+  if(cancelled)throw new Error("cancelled");
+  var duration=await input.computeDuration().catch(function(){return meta.dur||0});
+  var audioTrack=await input.getPrimaryAudioTrack().catch(function(){return null});
+  var audioCodec=audioTrack?await audioTrack.getCodec().catch(function(){return null}):null;
+  if(audioCodec&&["aac","mp3","opus","flac","ac3","eac3"].indexOf(audioCodec)<0){
+    logLine("Audio codec "+audioCodec+" cannot be copied into MP4 here; exporting video only.");
+    audioTrack=null;
+  }
+
+  var output=new MB.Output({format:new MB.Mp4OutputFormat(),target:new MB.BufferTarget()});
+  var videoSource=new MB.EncodedVideoPacketSource("hevc");
+  output.addVideoTrack(videoSource,{frameRate:60});
+  var audioSource=null;
+  if(audioTrack){audioSource=new MB.EncodedAudioPacketSource(audioCodec);output.addAudioTrack(audioSource)}
+  await output.start();
+
+  var queue=Promise.resolve(),encodeError=null,firstPacket=true,lengthSize=0;
+  var encoder=new VideoEncoder({
+    output:function(chunk,metadata){
+      var meta2=undefined;
+      if(firstPacket){
+        firstPacket=false;
+        var dc=(metadata&&metadata.decoderConfig)||{};
+        /* Point the SPS itself at BT.2020/PQ: hardware encoders often
+           signal BT.709 whatever the frames were tagged, and TikTok
+           reads the SPS first. */
+        var desc=dc.description,patched=desc?patchHvcC(desc):null;
+        if(patched){desc=patched.data;lengthSize=patched.lengthSize}
+        meta2={decoderConfig:{
+          codec:dc.codec||config.codec,
+          codedWidth:dc.codedWidth||w,
+          codedHeight:dc.codedHeight||h,
+          description:desc,
+          colorSpace:HDR_SPACE
+        }};
+      }
+      var packet=MB.EncodedPacket.fromEncodedChunk(patchChunkSps(chunk,lengthSize));
+      queue=queue.then(function(){return videoSource.add(packet,meta2)})
+                 .catch(function(e){encodeError=encodeError||e});
+    },
+    error:function(e){encodeError=encodeError||e}
+  });
+  hardwareEncoder=encoder;
+  encoder.configure(config);
+
+  setStatus("Converting to HDR at 60 fps…","working");
+  $("process-message").textContent="Using your device's hardware HEVC encoder — no big download, and much faster than CPU encoding. Every frame is converted to 10-bit BT.2020 / PQ at "+peak+" nits and interpolated to 60 fps. Keep this page open and the screen awake.";
+
+  var canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+  var ctx=canvas.getContext("2d",{willReadFrequently:true});
+  var conv=makeConverter(peak);
+  var sets=[makePlanes(w,h,true),makePlanes(w,h,true)],blend=makePlanes(w,h,false);
+  var emitBuf=new ArrayBuffer(frameBytes(frameFormat,w,h));
+  var totalFrames=Math.max(1,Math.round((duration||meta.dur||1)*60));
+  var k=0,prev=null,flip=0;
+
+  async function emit(planes){
+    if(cancelled)throw new Error("cancelled");
+    if(encodeError)throw encodeError;
+    while(encoder.encodeQueueSize>6){await sleep(8);if(cancelled)throw new Error("cancelled")}
+    var frame=makeFrame(frameFormat,planesToBuffer(planes,frameFormat,w,h,emitBuf),
+      w,h,Math.round(k*1000000/60),Math.round(1000000/60));
+    encoder.encode(frame,{keyFrame:k%120===0});
+    frame.close();
+    k++;
+    if(k%10===0){setProgress(Math.min(94,3+k/totalFrames*91));await sleep(0)}
+  }
+
+  var sink=new MB.VideoSampleSink(track);
+  for await (var sample of sink.samples()){
+    if(cancelled){sample.close();throw new Error("cancelled")}
+    var cur=sets[flip];flip=1-flip;
+    cur.t=Math.max(0,sample.timestamp);cur.dur=sample.duration||1/30;
+    sample.draw(ctx,0,0,w,h);
+    sample.close();
+    convertRGBA(ctx.getImageData(0,0,w,h).data,w,h,conv,cur);
+    if(!prev){
+      while(k/60<cur.t-1e-6)await emit(cur);
+    }else{
+      var cut=isSceneCut(prev,cur),span=cur.t-prev.t;
+      while(k/60<cur.t-1e-6){
+        var f=span>0?(k/60-prev.t)/span:0;
+        if(cut||f<=0.01)await emit(prev);
+        else if(f>=0.99)await emit(cur);
+        else await emit(blendPlanes(prev,cur,f,blend));
+      }
+    }
+    prev=cur;
+  }
+  if(!prev)throw new Error("no frames could be decoded");
+  var endT=Math.max(prev.t+prev.dur,Math.min(duration||0,prev.t+prev.dur+0.5));
+  while(k/60<endT-1e-6)await emit(prev);
+  if(k===0)await emit(prev);
+
+  await encoder.flush();
+  hardwareEncoder=null;
+  try{encoder.close()}catch(e){}
+  await queue;
+  if(encodeError)throw encodeError;
+
+  if(audioTrack&&audioSource){
+    setStatus("Copying the audio…","working");setProgress(96);
+    var acfg=await audioTrack.getDecoderConfig();
+    var firstAudio=true;
+    for await (var packet of new MB.EncodedPacketSink(audioTrack).packets()){
+      if(cancelled)throw new Error("cancelled");
+      await audioSource.add(packet,firstAudio?{decoderConfig:acfg}:undefined);
+      firstAudio=false;
+    }
+  }
+  setStatus("Finishing the file…","working");setProgress(98);
+  await output.finalize();
+  var buffer=injectHdrBoxes(output.target.buffer,peak);
+  if(!buffer||buffer.byteLength<10000)throw new Error("the encoder produced an empty file");
+  finish(new Blob([buffer],{type:"video/mp4"}),outputName(),
+         exportNote(peak,"encoded with your device's hardware HEVC encoder"));
+}
+
+/* ================= multithreaded libx265 (FFmpeg.wasm) ================= */
+async function runX265(peak){
+  var cores=navigator.hardwareConcurrency||4;
+  var downloaded=0,lastReport=0;
+  function report(bytes){
+    downloaded+=bytes;
+    var now=Date.now();if(now-lastReport<250)return;lastReport=now;
+    setStatus("Downloading the encoder ("+(downloaded/1048576).toFixed(1)+" MB)…","working");
+    setProgress(Math.min(8,downloaded/(33*1048576)*8));
+  }
+  $("process-message").textContent="First run downloads the multithreaded FFmpeg encoder (about 33 MB). After that everything happens on your CPU — 10-bit HEVC at 60 fps is slow, so short edits are your friend. Keep this tab open.";
+  var bases=["https://cdn.jsdelivr.net/npm","https://unpkg.com"];
+  function coreFile(name,type){
+    return fetchBlobURL(bases.map(function(b){return b+"/@ffmpeg/core-mt@0.12.6/dist/umd/"+name}),type,report);
+  }
+  var urls=await Promise.all([
+    coreFile("ffmpeg-core.js","text/javascript"),
+    coreFile("ffmpeg-core.wasm","application/wasm"),
+    coreFile("ffmpeg-core.worker.js","text/javascript")
+  ]);
+  if(cancelled)throw new Error("cancelled");
+
+  var ext=(file.name.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,"")||"mp4";
+  var inputName="input."+ext;
+  var fpsFilter=(meta.fps>=58)?"fps=60"
+                              :"framerate=fps=60:interp_start=0:interp_end=255:scene=8.2";
+  /* Same look as the hardware path: eq saturation matches LOOK_SAT, and
+     gamma=1.10 matches the LOOK_LIFT midtone lift (mid gray about 8%
+     brighter on screen, black and white unmoved) — done in 10-bit so it
+     adds no banding. Then a real gamut conversion in linear light; npl
+     places SDR white on the chosen peak. */
+  var vf=fpsFilter+
+    ",format=yuv420p10le,eq=gamma=1.10:saturation="+LOOK_SAT+
+    ",zscale=transferin=bt709:primariesin=bt709:matrixin=bt709:rangein=limited:transfer=linear:primaries=bt2020:range=full"+
+    ",format=gbrpf32le"+
+    ",zscale=transfer=smpte2084:primaries=bt2020:matrix=bt2020nc:range=limited:npl="+peak+
+    ",format=yuv420p10le";
+  var pools=Math.min(6,Math.max(1,cores-1));
+  var x265="hdr10=1:hdr10-opt=1:repeat-headers=1:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:range=limited"+
+    ":master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15650,16450)L("+(peak*10000)+",50)"+
+    ":max-cll="+peak+","+Math.round(peak*0.4)+":pools="+pools+":frame-threads=1:log-level=error";
+  /* Thread counts are capped on purpose: the wasm core has a fixed pool of
+     32 pthreads, and automatic decoder + filter + x265 threads can exceed
+     it and hang forever with no error. */
+  var args=[
+    "-threads","1","-i",inputName,
+    "-filter_threads",String(Math.min(4,Math.max(1,cores-1))),
+    "-map","0:v:0","-map","0:a?",
+    "-vf",vf,"-r","60",
+    "-c:v","libx265","-preset","ultrafast","-crf","14",
+    "-x265-params",x265,
+    "-color_primaries","bt2020","-color_trc","smpte2084","-colorspace","bt2020nc","-color_range","tv",
+    "-c:a","aac","-b:a","192k",
+    "-movflags","+faststart+write_colr","-tag:v","hvc1",
+    "output_HDR.mp4"
+  ];
+  var buffer=await file.arrayBuffer();
+  var result=await new Promise(function(resolve,reject){
+    var worker;
+    try{worker=new Worker("data:application/javascript;base64,LyogTXVsdGl0aHJlYWRlZCBGRm1wZWcud2FzbSAobGlieDI2NSkgcnVubmVyLgogICBsaWJ4MjY1IGFsd2F5cyBzdGFydHMgaXRzIG93biB3b3JrZXIgdGhyZWFkcywgc28gaXQgb25seSB3b3JrcyBpbiB0aGUKICAgbXVsdGl0aHJlYWRlZCBjb3JlLCB3aGljaCBuZWVkcyBhIGNyb3NzLW9yaWdpbiBpc29sYXRlZCBwYWdlCiAgIChTaGFyZWRBcnJheUJ1ZmZlcikuIFRoZSBwYWdlIGNoZWNrcyB0aGF0IGJlZm9yZSBzdGFydGluZyB0aGlzIHdvcmtlciwKICAgYW5kIHVzZXMgdGhlIGRldmljZSdzIGhhcmR3YXJlIEhFVkMgZW5jb2RlciBldmVyeXdoZXJlIGVsc2UuCiAgIFRoZSBjb3JlIGZpbGVzIGFycml2ZSBhcyBibG9iIFVSTHMgZmV0Y2hlZCBieSB0aGUgcGFnZSwgYmVjYXVzZQogICBwdGhyZWFkIHdvcmtlcnMgY2Fubm90IGJlIHNwYXduZWQgZnJvbSBhIGNyb3NzLW9yaWdpbiBzY3JpcHQuICovCiJ1c2Ugc3RyaWN0IjsKCnZhciBjb3JlID0gbnVsbDsKCnNlbGYub25tZXNzYWdlID0gZnVuY3Rpb24gKGUpIHsKICB2YXIgbXNnID0gZS5kYXRhIHx8IHt9OwogIGlmIChtc2cuY21kICE9PSAiZW5jb2RlIikgcmV0dXJuOwogIHJ1bihtc2cpLmNhdGNoKGZ1bmN0aW9uIChlcnIpIHsKICAgIHNlbGYucG9zdE1lc3NhZ2UoeyBjbWQ6ICJlcnJvciIsIG1lc3NhZ2U6IFN0cmluZygoZXJyICYmIGVyci5tZXNzYWdlKSB8fCBlcnIpIH0pOwogIH0pOwp9OwoKZnVuY3Rpb24gcnVuKG1zZykgewogIHJldHVybiBsb2FkQ29yZShtc2cpLnRoZW4oZnVuY3Rpb24gKCkgewogICAgc2VsZi5wb3N0TWVzc2FnZSh7IGNtZDogInN0YXR1cyIsIHRleHQ6ICJSZWFkaW5nIHlvdXIgdmlkZW/igKYiIH0pOwogICAgY29yZS5GUy53cml0ZUZpbGUobXNnLmlucHV0TmFtZSwgbmV3IFVpbnQ4QXJyYXkobXNnLmZpbGUpKTsKICAgIHNlbGYucG9zdE1lc3NhZ2UoeyBjbWQ6ICJzdGF0dXMiLCB0ZXh0OiAiVXBzY2FsaW5nIHRvIDYwIGZwcyBhbmQgZW5jb2RpbmcgMTAtYml0IEhFVkPigKYiIH0pOwogICAgdmFyIHJldCA9IGNvcmUuZXhlYy5hcHBseShudWxsLCBtc2cuYXJncyk7CiAgICBpZiAocmV0ICE9PSAwKSB0aHJvdyBuZXcgRXJyb3IoIkZGbXBlZyBleGl0ZWQgd2l0aCBjb2RlICIgKyByZXQpOwogICAgdmFyIGRhdGEgPSBjb3JlLkZTLnJlYWRGaWxlKCJvdXRwdXRfSERSLm1wNCIpOwogICAgdHJ5IHsgY29yZS5GUy51bmxpbmsobXNnLmlucHV0TmFtZSk7IGNvcmUuRlMudW5saW5rKCJvdXRwdXRfSERSLm1wNCIpOyB9IGNhdGNoIChlKSB7fQogICAgdmFyIGJ1ZiA9IGRhdGEuYnVmZmVyLnNsaWNlKGRhdGEuYnl0ZU9mZnNldCwgZGF0YS5ieXRlT2Zmc2V0ICsgZGF0YS5ieXRlTGVuZ3RoKTsKICAgIHNlbGYucG9zdE1lc3NhZ2UoeyBjbWQ6ICJkb25lIiwgYnVmZmVyOiBidWYgfSwgW2J1Zl0pOwogIH0pOwp9CgpmdW5jdGlvbiBsb2FkQ29yZShtc2cpIHsKICBpZiAoY29yZSkgcmV0dXJuIFByb21pc2UucmVzb2x2ZShjb3JlKTsKICBpbXBvcnRTY3JpcHRzKG1zZy5jb3JlVVJMKTsKICB2YXIgbWFpblNjcmlwdCA9IG1zZy5jb3JlVVJMICsgIiMiICsgYnRvYShKU09OLnN0cmluZ2lmeSh7CiAgICB3YXNtVVJMOiBtc2cud2FzbVVSTCwKICAgIHdvcmtlclVSTDogbXNnLndvcmtlclVSTAogIH0pKTsKICByZXR1cm4gY3JlYXRlRkZtcGVnQ29yZSh7IG1haW5TY3JpcHRVcmxPckJsb2I6IG1haW5TY3JpcHQgfSkudGhlbihmdW5jdGlvbiAoYykgewogICAgY29yZSA9IGM7CiAgICBjb3JlLnNldExvZ2dlcihmdW5jdGlvbiAobSkgewogICAgICBpZiAobSAmJiBtLm1lc3NhZ2UgJiYgL2Vycm9yfEVycm9yfEludmFsaWR8VW5rbm93bnxub3QgZm91bmR8ZmFpbGVkL2kudGVzdChtLm1lc3NhZ2UpKSB7CiAgICAgICAgc2VsZi5wb3N0TWVzc2FnZSh7IGNtZDogImxvZyIsIHRleHQ6IG0ubWVzc2FnZSB9KTsKICAgICAgfQogICAgfSk7CiAgICBjb3JlLnNldFByb2dyZXNzKGZ1bmN0aW9uIChwKSB7CiAgICAgIGlmIChwICYmIHAucHJvZ3Jlc3MgPj0gMCAmJiBwLnByb2dyZXNzIDw9IDEpIHsKICAgICAgICBzZWxmLnBvc3RNZXNzYWdlKHsgY21kOiAicHJvZ3Jlc3MiLCByYXRpbzogcC5wcm9ncmVzcyB9KTsKICAgICAgfQogICAgfSk7CiAgICByZXR1cm4gY29yZTsKICB9KTsKfQo=")}
+    catch(e){reject(new Error("encoder worker could not start ("+e.message+")"));return}
+    encodeWorker=worker;
+    worker.onmessage=function(e){
+      var m=e.data||{};
+      if(m.cmd==="status")setStatus(m.text,"working");
+      else if(m.cmd==="progress")setProgress(8+m.ratio*90);
+      else if(m.cmd==="log")logLine(m.text);
+      else if(m.cmd==="done"){encodeWorker=null;worker.terminate();resolve(m.buffer)}
+      else if(m.cmd==="error"){encodeWorker=null;worker.terminate();reject(new Error(m.message))}
+    };
+    worker.onerror=function(e){
+      encodeWorker=null;
+      reject(new Error("encoder worker failed ("+(e.message||"unknown error")+")"));
+    };
+    worker.postMessage({
+      cmd:"encode",coreURL:urls[0],wasmURL:urls[1],workerURL:urls[2],
+      inputName:inputName,args:args,file:buffer
+    },[buffer]);
+  });
+  if(cancelled)throw new Error("cancelled");
+  if(!result||result.byteLength<10000)throw new Error("the encoder produced an empty file");
+  finish(new Blob([result],{type:"video/mp4"}),outputName(),
+         exportNote(peak,"encoded with multithreaded libx265"));
+}
+
+})();
+</script>
+</body>
+</html>
