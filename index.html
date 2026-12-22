@@ -378,7 +378,7 @@ input[type=range]:disabled{cursor:default;opacity:.4}
     <div class="range-labels"><span>Subtle</span><span>Balanced</span><span>Bold</span></div>
     <input id="intensity" type="range" min="0" max="100" value="85" style="--fill:85%" aria-label="HDR intensity">
     <div class="ticks" aria-hidden="true"></div>
-    <p class="setting-hint">Peak <span class="nits" id="nits-value">865 nits</span> · about 15% more saturation, brighter midtones, blacks kept black · <b>60 fps built in</b></p>
+    <p class="setting-hint">Peak <span class="nits" id="nits-value">865 nits</span> · about 17% more saturation, brighter midtones, blacks kept black · <b>60 fps built in</b></p>
     <div class="output-spec" aria-label="What every export is">
       <div><span>Format</span><strong>HDR<em>10</em></strong></div>
       <div><span>Color</span><strong>BT.2020 · PQ</strong></div>
@@ -569,8 +569,8 @@ function paintRange(el){var p=(el.value-el.min)/(el.max-el.min)*100;el.style.set
 function intensity(){return +$("intensity").value}
 function peakNits(){return Math.round(100+intensity()*9)}
 /* The look, baked into every export and the preview: a real BT.709 ->
-   BT.2020 gamut conversion, plus a little extra pop — 15% more saturation (18%
-   was a touch too much, 13% a hair too little)
+   BT.2020 gamut conversion, plus a little extra pop — 17% more saturation (18%
+   was a touch too much before the natural-colors fix, 15% a hair too little)
    around luma in gamma space, and a brightness lift strongest in midtones
    and rolls off to nothing at white, so blacks stay black, highlights
    never clip, and the chosen peak is still the peak. Deliberately mild:
@@ -578,7 +578,7 @@ function peakNits(){return Math.round(100+intensity()*9)}
    LOOK_LIFT is the linear-light gain at the bottom of the curve (mid gray
    ends up about 20% brighter in linear light, roughly 8% on screen);
    the libx265 path matches it with eq=gamma=1.10. */
-var LOOK_SAT=1.15, LOOK_LIFT=1.25;
+var LOOK_SAT=1.17, LOOK_LIFT=1.25;
 function applyPreviewFilter(){
   var i=intensity()/100;
   /* CSS has no soft shoulder, so this is the closest an SDR screen gets:
@@ -909,7 +909,7 @@ async function runExport(){
 function outputName(){return (file.name.replace(/\.[^.]+$/,"")||"video")+"_HDR10_60fps.mp4"}
 function exportNote(peak,how){
   return "10-bit HEVC Main 10 · BT.2020 · SMPTE ST 2084 (PQ) · 60 fps · "+peak+" nits, "+how+
-    ". About 15% more saturation and a gentle midtone brightness lift are baked in — blacks stay black and highlights roll off instead of clipping, so it pops without going neon. "+
+    ". About 17% more saturation and a gentle midtone brightness lift are baked in — blacks stay black and highlights roll off instead of clipping, so it pops without going neon. "+
     "The in-between frames are interpolated, with scene-cut detection so hard chops stay hard. "+
     "Some browsers can't play HEVC in the preview above even when the file is fine; it will still open in Photos, CapCut and TikTok. "+
     "This is built for the really-bright look: on an HDR phone the screen boosts for the video, so TikTok's like/comment buttons can look dim and grey next to it. Check it in Photos first -- that's the reliable test -- because TikTok sometimes recompresses an upload and tones the HDR down. Upload the file as-is from your phone; re-exporting it through CapCut or another SDR editor strips the HDR for sure. Older/non-HDR screens just show a normal, slightly punchier version.";
